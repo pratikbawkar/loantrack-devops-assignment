@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "LoanTrack Loan Data Flow",
+    "output": "docs/diagrams/loantrack-dataflow.html",
+    "viewBox": [
+      920,
+      360
+    ],
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "submission",
+        "label": "Submission path",
+        "focus": [
+          "form",
+          "proxy",
+          "api",
+          "table"
+        ],
+        "note": "Trace submitted loan fields through validation into PostgreSQL."
+      }
+    ]
+  },
+  "stages": [
+    {
+      "label": "Input"
+    },
+    {
+      "label": "Ingress"
+    },
+    {
+      "label": "Validate"
+    },
+    {
+      "label": "Persist"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "form",
+      "type": "frontend",
+      "label": "Loan form",
+      "sublabel": "borrower - amount - city",
+      "stage": 0,
+      "row": 0,
+      "width": 150,
+      "height": 66
+    },
+    {
+      "id": "proxy",
+      "type": "frontend",
+      "label": "nginx",
+      "sublabel": "/api proxy - strips prefix",
+      "stage": 1,
+      "row": 0,
+      "width": 150,
+      "height": 66
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "FastAPI",
+      "sublabel": "validates LoanCreate",
+      "stage": 2,
+      "row": 0,
+      "width": 150,
+      "height": 66
+    },
+    {
+      "id": "table",
+      "type": "database",
+      "label": "PostgreSQL loans",
+      "sublabel": "INSERT - status PENDING",
+      "stage": 3,
+      "row": 0,
+      "width": 150,
+      "height": 66
+    }
+  ],
+  "flows": [
+    {
+      "id": "form-submit",
+      "from": "form",
+      "to": "proxy",
+      "label": "HTTP request",
+      "variant": "emphasis",
+      "labelDy": 0
+    },
+    {
+      "id": "proxy-submit",
+      "from": "proxy",
+      "to": "api",
+      "label": "POST /loans",
+      "variant": "default",
+      "labelDy": 0
+    },
+    {
+      "id": "validated-insert",
+      "from": "api",
+      "to": "table",
+      "label": "SQL INSERT",
+      "variant": "security",
+      "labelDy": 0
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Validation boundary",
+      "items": [
+        "The API validates the payload before writing",
+        "The client cannot set status; each new loan is stored as PENDING",
+        "Borrower name is personal data."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Stored record",
+      "items": [
+        "PostgreSQL assigns the row id and created_at",
+        "After a successful create, the browser requests the loan list"
+      ]
+    }
+  ]
+}
