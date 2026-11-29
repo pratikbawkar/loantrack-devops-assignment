@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "LoanTrack Runtime Architecture",
+    "output": "docs/diagrams/loantrack-architecture.html",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "request-path",
+        "label": "Request path",
+        "focus": [
+          "browser",
+          "nginx",
+          "api",
+          "postgres"
+        ],
+        "note": "Follow the browser request through the private API and database."
+      },
+      {
+        "id": "access-boundary",
+        "label": "Access boundary",
+        "focus": [
+          "browser",
+          "nginx",
+          "api",
+          "postgres"
+        ],
+        "note": "Only nginx is exposed to a person; backend and database stay private."
+      }
+    ],
+    "viewBox": [
+      1120,
+      600
+    ]
+  },
+  "components": [
+    {
+      "id": "browser",
+      "type": "external",
+      "label": "Browser",
+      "sublabel": "LoanTrack UI",
+      "pos": [
+        25,
+        260
+      ],
+      "size": [
+        130,
+        72
+      ]
+    },
+    {
+      "id": "nginx",
+      "type": "frontend",
+      "label": "nginx",
+      "sublabel": "static UI + /api proxy",
+      "tag": "Compose :8080 | K8s :30080",
+      "pos": [
+        275,
+        260
+      ],
+      "size": [
+        145,
+        72
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "FastAPI",
+      "sublabel": "Uvicorn :8000",
+      "tag": "Compose 1 | K8s 2 replicas",
+      "pos": [
+        555,
+        260
+      ],
+      "size": [
+        145,
+        72
+      ]
+    },
+    {
+      "id": "postgres",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": ":5432 - loans table",
+      "tag": "Persistent volume",
+      "pos": [
+        835,
+        260
+      ],
+      "size": [
+        145,
+        72
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "security-group",
+      "label": "Private services",
+      "wraps": [
+        "api",
+        "postgres"
+      ],
+      "pad": 38
+    }
+  ],
+  "connections": [
+    {
+      "id": "browser-ui",
+      "from": "browser",
+      "to": "nginx",
+      "label": "HTTP",
+      "variant": "emphasis"
+    },
+    {
+      "id": "proxy-api",
+      "from": "nginx",
+      "to": "api",
+      "label": "HTTP - /api rewrite",
+      "variant": "default"
+    },
+    {
+      "id": "api-db",
+      "from": "api",
+      "to": "postgres",
+      "label": "SQL",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Entry point",
+      "items": [
+        "Compose publishes localhost:8080",
+        "Kubernetes exposes the frontend with NodePort 30080"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Private data path",
+      "items": [
+        "Only the backend and database hold credentials; the frontend has none",
+        "Backend and database are not published externally"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Runtime",
+      "items": [
+        "Kubernetes defaults to two backend and two frontend replicas",
+        "The scaling demo uses three backend replicas",
+        "PostgreSQL data persists in a Compose volume or Kubernetes PVC"
+      ]
+    }
+  ]
+}

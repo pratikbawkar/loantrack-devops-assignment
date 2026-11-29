@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "LoanTrack Add Loan Request",
+    "output": "docs/diagrams/loantrack-sequence.html",
+    "viewBox": [
+      1080,
+      480
+    ],
+    "column_fit": "spread",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "submit-and-store",
+        "label": "Submit and store",
+        "focus": [
+          "browser",
+          "nginx",
+          "api",
+          "postgres"
+        ],
+        "note": "Trace validation, INSERT, and commit for a new loan."
+      },
+      {
+        "id": "read-after-write",
+        "label": "Refresh the list",
+        "focus": [
+          "browser",
+          "nginx",
+          "api",
+          "postgres"
+        ],
+        "note": "After the successful create, follow the browser GET that refreshes the loan list."
+      }
+    ]
+  },
+  "participants": [
+    {
+      "id": "browser",
+      "type": "external",
+      "label": "Browser",
+      "sublabel": "LoanTrack form"
+    },
+    {
+      "id": "nginx",
+      "type": "frontend",
+      "label": "nginx",
+      "sublabel": "frontend proxy"
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "FastAPI",
+      "sublabel": "loan routes + pool"
+    },
+    {
+      "id": "postgres",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "loans table"
+    }
+  ],
+  "messages": [
+    {
+      "id": "post-loan",
+      "from": "browser",
+      "to": "nginx",
+      "y": 160,
+      "label": "POST /api/loans - JSON",
+      "variant": "emphasis"
+    },
+    {
+      "id": "proxy-post",
+      "from": "nginx",
+      "to": "api",
+      "y": 195,
+      "label": "POST /loans - strips /api",
+      "variant": "default"
+    },
+    {
+      "id": "insert",
+      "from": "api",
+      "to": "postgres",
+      "y": 230,
+      "label": "Validate + INSERT - PENDING default",
+      "variant": "emphasis"
+    },
+    {
+      "id": "stored-row",
+      "from": "postgres",
+      "to": "api",
+      "y": 265,
+      "label": "RETURNING stored row",
+      "variant": "return"
+    },
+    {
+      "id": "created",
+      "from": "api",
+      "to": "nginx",
+      "y": 300,
+      "label": "201 Created + response headers",
+      "variant": "return"
+    },
+    {
+      "id": "created-browser",
+      "from": "nginx",
+      "to": "browser",
+      "y": 335,
+      "label": "Forward response - UI refreshes loan list",
+      "variant": "return"
+    },
+    {
+      "id": "list-refresh",
+      "from": "browser",
+      "to": "nginx",
+      "y": 370,
+      "label": "GET /api/loans - refresh list",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Successful write",
+      "items": [
+        "FastAPI validates the request before inserting",
+        "PostgreSQL assigns id and created_at; status defaults to PENDING"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Validation and availability",
+      "items": [
+        "Invalid input returns 422 before any insert",
+        "After 201, the browser sends GET /api/loans to refresh the list; database outages return 503"
+      ]
+    }
+  ]
+}

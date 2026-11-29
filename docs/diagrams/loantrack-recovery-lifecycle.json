@@ -1,0 +1,173 @@
+{
+  "schema_version": 1,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "LoanTrack Database Failure and Recovery",
+    "output": "docs/diagrams/loantrack-recovery-lifecycle.html",
+    "viewBox": [
+      1030,
+      566
+    ],
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "retry-loop",
+        "label": "Retry loop",
+        "focus": [
+          "start",
+          "available",
+          "outage",
+          "health",
+          "backoff",
+          "probe",
+          "recovered"
+        ],
+        "note": "Retries continue with capped exponential backoff until the database responds."
+      }
+    ]
+  },
+  "lanes": [
+    {
+      "id": "main",
+      "label": "Database recovery"
+    },
+    {
+      "id": "recovery",
+      "label": "During outage"
+    },
+    {
+      "id": "terminal",
+      "label": "Service outcome"
+    }
+  ],
+  "states": [
+    {
+      "id": "start",
+      "type": "start",
+      "label": "Backend starts",
+      "sublabel": "DB may be unavailable",
+      "lane": "main",
+      "col": 0,
+      "step": "01"
+    },
+    {
+      "id": "available",
+      "type": "active",
+      "label": "DB connected",
+      "sublabel": "monitor SELECT 1 succeeds",
+      "lane": "main",
+      "col": 1,
+      "step": "02"
+    },
+    {
+      "id": "outage",
+      "type": "failure",
+      "label": "DB unavailable",
+      "sublabel": "connection check fails",
+      "lane": "main",
+      "col": 2,
+      "step": "03"
+    },
+    {
+      "id": "backoff",
+      "type": "waiting",
+      "label": "Retry delay",
+      "sublabel": "0.5s up to 30s",
+      "lane": "main",
+      "col": 3,
+      "step": "04"
+    },
+    {
+      "id": "probe",
+      "type": "decision",
+      "label": "Check database",
+      "sublabel": "monitor retries",
+      "lane": "main",
+      "col": 4,
+      "step": "05"
+    },
+    {
+      "id": "health",
+      "type": "active",
+      "label": "Process stays up",
+      "sublabel": "/healthz remains 200",
+      "lane": "recovery",
+      "col": 0
+    },
+    {
+      "id": "recovered",
+      "type": "active",
+      "label": "Service resumes",
+      "sublabel": "readiness succeeds",
+      "lane": "terminal",
+      "col": 2,
+      "step": "06",
+      "yOffset": -120
+    }
+  ],
+  "transitions": [
+    {
+      "id": "initial-connect",
+      "from": "start",
+      "to": "available",
+      "label": "DB available at startup",
+      "labelDy": 57
+    },
+    {
+      "id": "connection-lost",
+      "from": "available",
+      "to": "outage"
+    },
+    {
+      "id": "liveness-continues",
+      "from": "outage",
+      "to": "health"
+    },
+    {
+      "id": "wait-before-retry",
+      "from": "outage",
+      "to": "backoff"
+    },
+    {
+      "id": "retry-check",
+      "from": "backoff",
+      "to": "probe"
+    },
+    {
+      "id": "still-failing",
+      "from": "probe",
+      "to": "backoff",
+      "label": "still down - longer delay",
+      "route": "top-channel",
+      "channelY": 90,
+      "variant": "security"
+    },
+    {
+      "id": "connection-restored",
+      "from": "probe",
+      "to": "recovered",
+      "label": "DB restored",
+      "variant": "emphasis",
+      "labelDy": 40
+    }
+  ],
+  "cards": [
+    {
+      "dot": "orange",
+      "title": "While PostgreSQL is down",
+      "items": [
+        "Backend starts serving even if PostgreSQL is unavailable",
+        "/healthz stays 200 while /readyz returns 503",
+        "Loan endpoints return 503 and the UI shows an unavailable message"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Recovery",
+      "items": [
+        "An unsuccessful check returns to retry delay; the delay grows to a 30 second cap",
+        "The pool repairs broken connections; no backend restart is needed"
+      ]
+    }
+  ]
+}
