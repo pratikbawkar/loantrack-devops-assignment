@@ -1246,14 +1246,14 @@ The 17 skipped tests (6 + 11 in the two integration files) are the database test
 
 ## 6. Part A: Git
 
-Read-only commands, run on 2026-11-28. Pull request facts were read from the public GitHub API without logging in, which also shows the repository is public.
+Read-only commands, run on 2026-11-29. Pull request facts were read from the public GitHub API without logging in, which also shows the repository is public.
 
 ```text
 $ git branch -a -vv
-* develop                                      fef0712 [origin/develop] Merge pull request #4 from pratikbawkar/feature/kubernetes-image-tags
+  develop                                      fef0712 [origin/develop] Merge pull request #4 from pratikbawkar/feature/kubernetes-image-tags
   feature/app-and-db                           740e983 [origin/feature/app-and-db] ignore pytest cache and local evidence notes
   feature/docker                               f9d817f [origin/feature/docker] Add Docker Compose stack with healthchecks and named volume
-  feature/docs                                 c7b1cc1 Merge pull request #3 from pratikbawkar/feature/kubernetes
+* feature/docs                                 34b8a80 [origin/feature/docs] Add documentation and evidence for Docker and Kubernetes runs
   feature/kubernetes                           0fe65be [origin/feature/kubernetes] Add idempotent deploy script
   feature/kubernetes-image-tags                bfe6d66 [origin/feature/kubernetes-image-tags] fix: apply IMAGE_TAG dynamically to Kubernetes manifests
   main                                         3eb558e [origin/main] add gitignore and readme stub
@@ -1261,6 +1261,7 @@ $ git branch -a -vv
   remotes/origin/develop                       fef0712 Merge pull request #4 from pratikbawkar/feature/kubernetes-image-tags
   remotes/origin/feature/app-and-db            740e983 ignore pytest cache and local evidence notes
   remotes/origin/feature/docker                f9d817f Add Docker Compose stack with healthchecks and named volume
+  remotes/origin/feature/docs                  34b8a80 Add documentation and evidence for Docker and Kubernetes runs
   remotes/origin/feature/kubernetes            0fe65be Add idempotent deploy script
   remotes/origin/feature/kubernetes-image-tags bfe6d66 fix: apply IMAGE_TAG dynamically to Kubernetes manifests
   remotes/origin/main                          3eb558e add gitignore and readme stub
@@ -1268,11 +1269,20 @@ $ git ls-remote --heads --tags origin
 fef071274df0788e6a3201a42f9b880546bfe8db	refs/heads/develop
 740e983044bc729ad446d4ce7ba9029628659b2d	refs/heads/feature/app-and-db
 f9d817f46f9ca8d114771f49d17719b2ffa76ad0	refs/heads/feature/docker
+34b8a809d18c14e1c9bec69b11394a6588eaa12b	refs/heads/feature/docs
 0fe65be40be0e070ce1db4b26e705d38923a96fb	refs/heads/feature/kubernetes
 bfe6d66d041b6f733653314966673dbbdf5c04ab	refs/heads/feature/kubernetes-image-tags
 3eb558e5410171a508b95a037d3c7a995ffa0178	refs/heads/main
-$ git tag -l
-(no tags yet)
+b5b584fc6d955fdc9c3f121f962b308b8a8dc492	refs/tags/v1.0.0
+64c2ae5c91d67cf238dfaa9b7a20ac755e43387e	refs/tags/v1.0.0^{}
+70ddbbb4cf332e2449eec34d54b008b2d1898d09	refs/tags/v1.1.0
+c7b1cc1ea46d5fd10ddee91fdce75fa761308720	refs/tags/v1.1.0^{}
+$ git tag -n
+v1.0.0          Docker Compose stack working
+v1.1.0          Kubernetes deployment working
+$ git cat-file -t v1.0.0 ; git cat-file -t v1.1.0   (tag = annotated)
+tag
+tag
 $ git rev-list --count --no-merges develop
 25
 $ git rev-list --count main
@@ -1343,16 +1353,15 @@ $ curl -s https://api.github.com/repos/pratikbawkar/loantrack-devops-assignment/
 reviews: [('pratikbawkar', 'COMMENTED', 0)]
 ```
 
-Where the milestones are (the commits the release tags are meant to mark):
+The release tags and the commits they mark:
 
 ```text
-$ git show -s --format="%h %s (%ad)" --date=short 64c2ae5 c7b1cc1 fef0712
+$ git show -s --format="%h %s (%ad)" --date=short v1.0.0^{commit} v1.1.0^{commit}
 64c2ae5 Merge pull request #2 from pratikbawkar/feature/docker (2026-11-27)
 c7b1cc1 Merge pull request #3 from pratikbawkar/feature/kubernetes (2026-11-27)
-fef0712 Merge pull request #4 from pratikbawkar/feature/kubernetes-image-tags (2026-11-28)
-$ git ls-tree --name-only 64c2ae5 | grep docker-compose        (Docker Compose present after PR #2)
+$ git ls-tree --name-only v1.0.0 | grep docker-compose        (Docker Compose present at v1.0.0)
 docker-compose.yml
-$ git ls-tree -r --name-only c7b1cc1 | grep -E "^k8s/|^scripts/" (Kubernetes manifests and deploy script after PR #3)
+$ git ls-tree -r --name-only v1.1.0 | grep -E "^k8s/|^scripts/" (Kubernetes manifests and deploy script at v1.1.0)
 k8s/backend.yaml
 k8s/configmap.yaml
 k8s/frontend.yaml
